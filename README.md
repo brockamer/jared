@@ -1,5 +1,7 @@
 # Jared
 
+> **Under heavy active development (updated 2026-11-29).** Expect frequent changes. Pin to a release tag and read the release notes before upgrading.
+
 A Claude Code plugin that turns a GitHub Projects v2 board into the
 single source of truth for what's being worked on — with a discipline
 that survives across sessions, weeks, and shifts in scope.
