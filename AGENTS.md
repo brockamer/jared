@@ -16,21 +16,19 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"    # installs pytest, ruff, mypy
 ```
 
-To test plugin changes interactively in Claude Code, install from the local clone — run from the repo root:
+**Until the switch to this folder is recorded on #452, sessions still run `~/Code/jared` itself: do not pull, switch branch or edit there.**
 
-```
-/plugin marketplace remove jared-marketplace
-/plugin marketplace add ./
-/plugin install jared
-```
-
-The plugin cache at `~/.claude/plugins/cache/` is a copy made at install time, keyed by the `version` in `.claude-plugin/plugin.json`. **`/plugin update jared` compares that version string, not the commit:** at an unchanged version it reports "already at the latest version" and keeps the old copy. To pick up edits without a version bump, uninstall and reinstall, then `/reload-plugins`:
+After the switch, sessions on the maintainer's machine run a release folder, never a checkout. A plugin added from a local folder loads in place, so whatever that folder holds is live for every session: scripts at their next command, command wording at the next session start or `/reload-plugins`. The folder they use is `~/.local/share/jared/current`, a link to a read-only copy of one commit. To release a merged change, wait for CI to pass on `main`, then run:
 
 ```bash
-claude plugin uninstall jared@jared-marketplace && claude plugin install jared@jared-marketplace
+python3 tools/install_release.py <commit>
 ```
 
-The same rule governs users: a merge to `main` reaches an existing install only with the release that bumps the version. To check a layout change (for example a command/skill name collision) without touching your own install, run `claude plugin marketplace add`, `claude plugin install` and `claude plugin details jared` with `CLAUDE_CONFIG_DIR` pointing at an empty directory.
+It refuses a commit that is not on `main`'s own line or whose CI did not pass, and prints the command that goes back. Old release folders stay, because a running session may still use one.
+
+Users who installed from GitHub are different: they run a copy keyed by the `version` in `.claude-plugin/plugin.json`. **`/plugin update jared` compares that version string, not the commit**, so a merge to `main` reaches them only with the release that bumps the version.
+
+To try an unreleased change interactively, use a throwaway config: run `claude plugin marketplace add <checkout>` and `claude plugin install jared@jared-marketplace` with `CLAUDE_CONFIG_DIR` pointing at an empty directory. `claude plugin details jared` there shows a layout problem, such as a command/skill name collision.
 
 ## Common commands
 
@@ -43,6 +41,8 @@ ruff check .                    # lint
 ruff format .                   # format
 mypy                            # strict type-check (config in pyproject.toml)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the lint, format check, type check and offline tests on every pull request and every push to `main`. The dev tools are pinned to exact versions in `pyproject.toml`.
 
 `pyproject.toml` sets `addopts = "-m 'not integration'"` — integration tests are opt-in only; they hit a real `brockamer/jared-testbed` GitHub project and need `tests/testbed.env` (see `tests/testbed-setup.md`).
 
@@ -151,6 +151,7 @@ skills/jared/
     sweep.py, bootstrap-project.py, dependency-graph.py, capture-context.py, archive-plan.py
                           Batch scripts — go through lib/board.py wrappers; pytest + ruff + mypy clean
   assets/                 Templates: issue-body, session-note, project-board.md, plan-conventions
+tools/install_release.py  Installs one commit as the copy every session on this machine runs
 tests/                    pytest unit + integration suite; conftest has import helpers
 docs/superpowers/         Specs and plans governing this plugin's own work (2026-04-22-jared-levelup)
 docs/bake-sites.md        Projects (beyond jared/jared-testbed) where jared runs in real sessions
@@ -170,7 +171,7 @@ Corollary: when investigation (audit, bake test, code review, sweep, reshape) pr
 
 ## Branch + PR workflow
 
-Main is protected — every substantive change lands via a PR (`gh pr create` → `gh pr merge --merge --delete-branch`). Direct `git push origin main` is reserved for post-merge hotfixes or release-tag pushes the operator explicitly requested.
+GitHub does not protect `main`; the rule is ours: every substantive change lands via a PR (`gh pr create` → `gh pr merge --merge --delete-branch`). Direct `git push origin main` is reserved for post-merge hotfixes or release-tag pushes the operator explicitly requested.
 
 - **Feature branches** are disposable and pre-authorized. Pattern: `feature/<issue>-<slug>` (or `chore/...`, `fix/...`). WIP-style commits are fine — the PR is the review surface.
 - **Phase-numbered commits.** When implementing from a plan with explicit phases, prefix commits with `(Phase N.M)`: e.g., `feat(jared): wire next-session-prompt CLI (Phase 3.2)`. Preserves the phase trail when squashing isn't used.

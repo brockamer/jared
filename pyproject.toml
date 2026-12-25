@@ -8,10 +8,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Exact versions: a newer ruff or mypy adds rules, which would turn CI red with no change here.
 dev = [
-    "pytest>=8.0",
-    "ruff>=0.4",
-    "mypy>=1.10",
+    "pytest==9.0.3",
+    "ruff==0.15.12",
+    "mypy==1.20.2",
 ]
 
 # This project is a Claude Code plugin, not a Python distributable. We use
@@ -34,7 +35,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["skills/jared/scripts", "skills/jared/scripts/jared", "tests"]
+files = ["skills/jared/scripts", "skills/jared/scripts/jared", "tests", "tools"]
 exclude = ["skills/jared/scripts/__pycache__"]
 explicit_package_bases = true
 mypy_path = "."
