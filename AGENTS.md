@@ -16,13 +16,15 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"    # installs pytest, ruff, mypy
 ```
 
-**Sessions on the maintainer's machine run a release folder, never a checkout.** A plugin added from a local folder loads in place, so whatever that folder holds is live for every session: scripts at their next command, command wording at the next session start or `/reload-plugins`. The folder they use is `~/.local/share/jared/current`, a link to a read-only copy of one commit. To release a merged change, wait for CI to pass on `main`, then run:
+**Until the switch to this folder is recorded on #452, sessions still run `~/Code/jared` itself: do not pull, switch branch or edit there.**
+
+After the switch, sessions on the maintainer's machine run a release folder, never a checkout. A plugin added from a local folder loads in place, so whatever that folder holds is live for every session: scripts at their next command, command wording at the next session start or `/reload-plugins`. The folder they use is `~/.local/share/jared/current`, a link to a read-only copy of one commit. To release a merged change, wait for CI to pass on `main`, then run:
 
 ```bash
 python3 tools/install_release.py <commit>
 ```
 
-It refuses a commit that is not on `main`'s own line or whose CI did not pass, and prints the command that goes back. Old release folders stay, because a running session may still use one. **Until the switch to this folder is recorded on #452, sessions still run `~/Code/jared` itself: do not pull, switch branch or edit there.**
+It refuses a commit that is not on `main`'s own line or whose CI did not pass, and prints the command that goes back. Old release folders stay, because a running session may still use one.
 
 Users who installed from GitHub are different: they run a copy keyed by the `version` in `.claude-plugin/plugin.json`. **`/plugin update jared` compares that version string, not the commit**, so a merge to `main` reaches them only with the release that bumps the version.
 
@@ -40,7 +42,7 @@ ruff format .                   # format
 mypy                            # strict type-check (config in pyproject.toml)
 ```
 
-CI (`.github/workflows/ci.yml`) runs these on every pull request and every push to `main`. The dev tools are pinned to exact versions in `pyproject.toml`.
+CI (`.github/workflows/ci.yml`) runs the lint, format check, type check and offline tests on every pull request and every push to `main`. The dev tools are pinned to exact versions in `pyproject.toml`.
 
 `pyproject.toml` sets `addopts = "-m 'not integration'"` — integration tests are opt-in only; they hit a real `brockamer/jared-testbed` GitHub project and need `tests/testbed.env` (see `tests/testbed-setup.md`).
 

@@ -164,8 +164,8 @@ def install(repo: Path, root: Path, commit: str) -> None:
             if installed and not _same_files(incoming, target):
                 raise Refused(f"{target} no longer matches commit {sha}; someone changed it")
             _check_it_starts(target if installed else incoming)
+            _set_writable(target if installed else incoming, False)
             if not installed:
-                _set_writable(incoming, False)
                 incoming.rename(target)
         finally:
             _remove_scratch(releases)
@@ -174,7 +174,7 @@ def install(repo: Path, root: Path, commit: str) -> None:
 
     print(f"before: {before or '(nothing)'}")
     print(f"now:    releases/{name}")
-    if before and before != f"releases/{name}":
+    if before and before.startswith("releases/") and before != f"releases/{name}":
         undo = ["python3", str(Path(__file__).resolve()), before.rsplit("-", 1)[-1]]
         if root != DEFAULT_ROOT:
             undo += ["--root", str(root)]

@@ -30,7 +30,9 @@ def commit_release(repo: Path, version: str, cli: str = "print('usage: jared')")
     (repo / ".claude-plugin/marketplace.json").write_text("{}")
     script = repo / ir.CLI
     script.parent.mkdir(parents=True, exist_ok=True)
-    script.write_text(f"#!/usr/bin/env python3\n{cli}\n")
+    # The import matters: a start check that wrote bytecode would alter the release it checks.
+    (script.parent / "sibling.py").write_text("")
+    script.write_text(f"#!/usr/bin/env python3\nimport sibling\n{cli}\n")
     script.chmod(0o755)
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", version)
@@ -90,6 +92,7 @@ def name(version: str, sha: str) -> str:
 
 
 def test_there_and_back(world: World, capsys: pytest.CaptureFixture[str]) -> None:
+    git(world.repo, "update-ref", "-d", "refs/remotes/origin/main")  # the script must fetch
     world.install(world.old)
     assert world.current() == f"releases/{name('1.0.0', world.old)}"
     world.install(world.new)
@@ -165,13 +168,17 @@ def test_refuses_an_installed_folder_that_was_edited(world: World) -> None:
     world.install(world.new)
     script = world.root / "releases" / name("1.0.0", world.old) / ir.CLI
     script.chmod(0o755)
+    world.install(world.old)
+    assert not script.stat().st_mode & 0o222  # unchanged, so only made read-only again
+    world.install(world.new)
+    script.chmod(0o755)
     script.write_text(script.read_text() + "# edited\n")
     with pytest.raises(ir.Refused, match="someone changed it"):
         world.install(world.old)
     assert world.current() == f"releases/{name('1.1.0', world.new)}"
 
 
-@pytest.mark.parametrize("killed_in", ["_point_current", "_check_it_starts"])
+@pytest.mark.parametrize("killed_in", ["_point_current", "_check_it_starts", "os.replace"])
 def test_a_killed_run_leaves_current_alone_and_the_next_run_recovers(
     world: World, killed_in: str
 ) -> None:
